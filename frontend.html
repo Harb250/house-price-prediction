@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>House Price Predictor</title>
+    <style>
+        /* ── Reset and base styles ── */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* ── Main card ── */
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        /* ── Header ── */
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .header h1 {
+            font-size: 26px;
+            color: #1a1a2e;
+            margin-bottom: 6px;
+        }
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+        .header .emoji {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        /* ── Form grid ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #444;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, select {
+            padding: 12px 14px;
+            border: 2px solid #e8e8e8;
+            border-radius: 10px;
+            font-size: 15px;
+            color: #1a1a2e;
+            transition: border-color 0.2s;
+            background: #fafafa;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+
+        /* ── Predict button ── */
+        .btn-predict {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102,126,234,0.5);
+        }
+
+        .btn-predict:active { transform: translateY(0); }
+
+        .btn-predict:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ── Result box ── */
+        .result {
+            margin-top: 24px;
+            padding: 24px;
+            border-radius: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .result.success {
+            background: linear-gradient(135deg, #f0fff4, #dcfce7);
+            border: 2px solid #86efac;
+            display: block;
+        }
+
+        .result.error {
+            background: #fff5f5;
+            border: 2px solid #feb2b2;
+            display: block;
+        }
+
+        .result .label {
+            font-size: 13px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .result .price {
+            font-size: 42px;
+            font-weight: 800;
+            color: #16a34a;
+            line-height: 1;
+            margin-bottom: 8px;
+        }
+
+        .result .note {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .result .error-msg {
+            color: #e53e3e;
+            font-size: 15px;
+        }
+
+        /* ── Loading spinner ── */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+
+    <!-- Header -->
+    <div class="header">
+        <span class="emoji">🏠</span>
+        <h1>House Price Predictor</h1>
+        <p>Enter house details to get an instant AI-powered price estimate</p>
+    </div>
+
+    <!-- Form -->
+    <div class="form-grid">
+
+        <div class="form-group">
+            <label>Living Area (sq ft)</label>
+            <input type="number" id="gr_liv_area" value="1500" min="300" max="6000">
+        </div>
+
+        <div class="form-group">
+            <label>Overall Quality (1-10)</label>
+            <input type="number" id="overall_qual" value="5" min="1" max="10">
+        </div>
+
+        <div class="form-group">
+            <label>Bedrooms</label>
+            <input type="number" id="bedroom_abv_gr" value="3" min="0" max="8">
+        </div>
+
+        <div class="form-group">
+            <label>Full Bathrooms</label>
+            <input type="number" id="full_bath" value="2" min="0" max="4">
+        </div>
+
+        <div class="form-group">
+            <label>Garage (cars)</label>
+            <input type="number" id="garage_cars" value="1" min="0" max="4">
+        </div>
+
+        <div class="form-group">
+            <label>Year Built</label>
+            <input type="number" id="year_built" value="1990" min="1872" max="2010">
+        </div>
+
+        <div class="form-group">
+            <label>Basement Area (sq ft)</label>
+            <input type="number" id="total_bsmt_sf" value="800" min="0" max="6000">
+        </div>
+
+        <div class="form-group">
+            <label>Neighborhood</label>
+            <select id="neighborhood">
+                <option value="NAmes">NAmes (Average)</option>
+                <option value="CollgCr">CollgCr (Good)</option>
+                <option value="OldTown">OldTown (Below avg)</option>
+                <option value="Edwards">Edwards (Below avg)</option>
+                <option value="Somerst">Somerst (Good)</option>
+                <option value="NridgHt">NridgHt (Premium)</option>
+                <option value="NoRidge">NoRidge (Premium)</option>
+                <option value="NWAmes">NWAmes (Average)</option>
+                <option value="SawyerW">SawyerW (Average)</option>
+                <option value="BrkSide">BrkSide (Below avg)</option>
+            </select>
+        </div>
+
+    </div>
+
+    <!-- Predict Button -->
+    <button class="btn-predict" id="predictBtn" onclick="predict()">
+        🔮 Predict House Price
+    </button>
+
+    <!-- Result -->
+    <div class="result" id="result"></div>
+
+    <!-- Footer -->
+    <div class="footer">
+        Powered by Ridge Regression · Trained on Ames, Iowa Housing Data
+    </div>
+
+</div>
+
+<script>
+    async function predict() {
+        // Get references to UI elements
+        const btn       = document.getElementById('predictBtn');
+        const resultDiv = document.getElementById('result');
+
+        // Read values from all input fields
+        const payload = {
+            gr_liv_area:    parseFloat(document.getElementById('gr_liv_area').value),
+            bedroom_abv_gr: parseInt(document.getElementById('bedroom_abv_gr').value),
+            full_bath:      parseInt(document.getElementById('full_bath').value),
+            garage_cars:    parseInt(document.getElementById('garage_cars').value),
+            overall_qual:   parseInt(document.getElementById('overall_qual').value),
+            year_built:     parseInt(document.getElementById('year_built').value),
+            neighborhood:   document.getElementById('neighborhood').value,
+            total_bsmt_sf:  parseFloat(document.getElementById('total_bsmt_sf').value)
+        };
+
+        // Show loading state
+        btn.disabled  = true;
+        btn.innerHTML = '<span class="spinner"></span>Predicting...';
+        resultDiv.className = 'result';
+        resultDiv.innerHTML = '';
+
+        try {
+            // Send POST request to our FastAPI backend
+            // fetch() is JavaScript's built-in HTTP request function
+            const response = await fetch('http://localhost:8000/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            // Parse the JSON response
+            const data = await response.json();
+
+            // Display the predicted price
+            resultDiv.className = 'result success';
+            resultDiv.innerHTML = `
+                <div class="label">Estimated House Price</div>
+                <div class="price">${data.predicted_price_formatted}</div>
+                <div class="note">Model: ${data.model_used} · ${data.confidence_note}</div>
+            `;
+
+        } catch (error) {
+            // If something goes wrong, show an error message
+            resultDiv.className = 'result error';
+            resultDiv.innerHTML = `
+                <div class="error-msg">
+                    ⚠️ Could not connect to the prediction server.<br>
+                    <small>Make sure the API is running on port 8000.</small>
+                </div>
+            `;
+        }
+
+        // Restore button to normal state
+        btn.disabled  = false;
+        btn.innerHTML = '🔮 Predict House Price';
+    }
+</script>
+
+</body>
+</html>
